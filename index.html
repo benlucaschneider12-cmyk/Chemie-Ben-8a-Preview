@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projekt-Startseite</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: #151923;
+            color: #f5f7fb;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 550px;
+            padding: 30px;
+            background: #202735;
+            border: 1px solid #3b4658;
+            border-radius: 16px;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        p {
+            color: #b8c5d8;
+            line-height: 1.5;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            margin-top: 14px;
+            border: 1px solid #4a5870;
+            border-radius: 9px;
+            background: #303c50;
+            color: white;
+            font-size: 15px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #465873;
+        }
+
+        .primary {
+            background: #176b83;
+            border-color: #51d5ef;
+        }
+
+        .primary:hover {
+            background: #21839e;
+        }
+
+        input {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Projekt-Startseite</h1>
+
+        <p>
+            Willkommen! Wähle aus, was du öffnen möchtest.
+        </p>
+
+        <!-- Atom-Baukasten öffnen -->
+        <button class="primary" onclick="openAtomBaukasten()">
+            🧪 3D Atom-Baukasten öffnen
+        </button>
+
+        <!-- Beliebige andere Datei öffnen -->
+        <button onclick="openFilePicker()">
+            📁 Andere Datei öffnen
+        </button>
+
+        <input
+            type="file"
+            id="filePicker"
+            onchange="openSelectedFile(event)"
+        >
+
+    </div>
+
+    <script>
+
+        function openAtomBaukasten() {
+    window.open("./Atom_Baukasten_2_1.html", "_blank");
+	}
+
+        function openFilePicker() {
+            document.getElementById("filePicker").click();
+        }
+
+        function openSelectedFile(event) {
+            const file = event.target.files[0];
+
+            if (!file) return;
+
+            const url = URL.createObjectURL(file);
+
+            window.open(url, "_blank");
+        }
+
+    </script>
+
+</body>
+</html>

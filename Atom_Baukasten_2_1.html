@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Atom-Baukasten 2.0</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Arial,sans-serif;background:#151923;color:#f5f7fb}#scene{position:absolute;inset:0 310px 0 0;touch-action:none}#scene canvas{display:block;width:100%;height:100%}#panel{position:absolute;right:0;top:0;width:310px;height:100%;overflow:auto;padding:15px;background:#202735;border-left:1px solid #3b4658;z-index:5}h2{font-size:21px;margin:0 0 7px}h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b8c5d8;margin:18px 0 7px}p,.hint{font-size:11px;line-height:1.45;color:#b8c5d8}button{display:block;width:100%;padding:9px 10px;margin:4px 0;border:1px solid #4a5870;border-radius:7px;background:#303c50;color:white;text-align:left;font-size:12px;cursor:pointer}button:hover{background:#465873}button.active{background:#176b83;border-color:#51d5ef}button.danger{background:#713c45}button:disabled{opacity:.4;cursor:not-allowed}.symbol{display:inline-block;width:28px;font-weight:bold;font-size:15px}#status{padding:9px;border-radius:7px;background:#141c29;color:#a9e7f5;font-size:11px;line-height:1.45;min-height:36px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.row2 button{margin:3px 0}.note{padding:8px;background:#182231;border:1px solid #344258;border-radius:7px}#help{position:absolute;left:13px;bottom:13px;padding:9px 12px;background:#202735e8;border-radius:8px;font-size:11px;line-height:1.55;pointer-events:none;max-width:calc(100% - 330px)}#fileInput{display:none}.small{font-size:10px;color:#91a1b8}@media(max-width:700px){#panel{width:245px;padding:10px}#scene{right:245px}#help{font-size:9px;max-width:calc(100% - 260px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="scene"></div>
+<aside id="panel">
+<h2>Atom-Baukasten 2.0</h2>
+<p>Baue Moleküle in 3D. Valenzelektronen und Bindungsstellen werden getrennt dargestellt.</p>
+<h3>Elemente</h3>
+<button data-element="H"><span class="symbol" style="color:#ef7777">H</span>Wasserstoff · 1 Valenzelektron</button>
+<button data-element="O"><span class="symbol" style="color:#60a5fa">O</span>Sauerstoff · 6 Valenzelektronen</button>
+<button data-element="N"><span class="symbol" style="color:#4ade80">N</span>Stickstoff · 5 Valenzelektronen</button>
+<button data-element="C"><span class="symbol" style="color:#facc15">C</span>Kohlenstoff · 4 Valenzelektronen</button>
+<button data-element="Cl"><span class="symbol" style="color:#c084fc">Cl</span>Chlor · 7 Valenzelektronen</button>
+<h3>Freie Modell-Atome · Anzahl der Bindungsstellen</h3>
+<button data-generic="1|ef4444">1 Bindungsstelle – Rot</button><button data-generic="2|3b82f6">2 Bindungsstellen – Blau</button><button data-generic="3|22c55e">3 Bindungsstellen – Grün</button><button data-generic="4|eab308">4 Bindungsstellen – Gelb</button><button data-generic="5|a855f7">5 Bindungsstellen – Violett</button><button data-generic="6|f97316">6 Bindungsstellen – Orange</button><button data-generic="7|ec4899">7 Bindungsstellen – Pink</button><button data-generic="8|14b8a6">8 Bindungsstellen – Türkis</button>
+<h3>Freie Atome · Valenzelektronen</h3>
+<p>Erstellt ein neutrales Modell-Atom mit der gewählten Zahl an Elektronen und vier getrennten Bindungsstellen.</p>
+<button data-free-valence="1">1 Valenzelektron</button><button data-free-valence="2">2 Valenzelektronen</button><button data-free-valence="3">3 Valenzelektronen</button><button data-free-valence="4">4 Valenzelektronen</button><button data-free-valence="5">5 Valenzelektronen</button><button data-free-valence="6">6 Valenzelektronen</button><button data-free-valence="7">7 Valenzelektronen</button><button data-free-valence="8">8 Valenzelektronen</button>
+<h3>Verbindungen</h3>
+<button id="bondMode">━ Kovalente Bindung verbinden</button>
+<p>Im Verbindungsmodus zwei freie Bindungsringe an unterschiedlichen Atomen anklicken. Die Atome richten sich passend zueinander aus.</p>
+<h3>Werkzeuge</h3>
+<div class="row2"><button id="duplicateBtn">⧉ Duplizieren</button><button id="deleteBtn" class="danger">Löschen</button></div>
+<div class="row2"><button id="undoBtn">↶ Rückgängig</button><button id="redoBtn">↷ Wiederholen</button></div>
+<div class="row2"><button id="rotateMode">⟳ Rotieren: Alt + Ziehen</button><button id="gridBtn" class="active">Raster ausblenden</button></div>
+<button id="layoutBtn">✣ Molekül automatisch anordnen</button>
+<button id="resetBtn" class="danger">Szene zurücksetzen</button>
+<h3>Projekt</h3>
+<div class="row2"><button id="saveBtn">↓ Projekt speichern</button><button id="loadBtn">↑ Projekt laden</button></div>
+<input id="fileInput" type="file" accept="application/json,.json">
+<h3>Status</h3><div id="status">Bereit. Füge ein Atom hinzu.</div>
+<p class="note">Chemie-Hinweis: Die hellblauen Punkte zeigen 1 bis 8 Valenzelektronen. Beispiele: H 1, C 4, N 5, O 6, Cl 7, Ne 8. Die farbigen Ringe sind separate Modell-Bindungsstellen und stellen typische Bindungsmöglichkeiten dar. Das Modell ist eine vereinfachte 3D-Lernhilfe.</p>
+<p class="hint">Linksklick auf Atom: auswählen und ziehen · Alt + Linksklick ziehen: Atom drehen · Rechtsklick ziehen: Kamera drehen · Mausrad: zoomen · Entf: löschen · Strg+Z / Strg+Y: Rückgängig/Wiederholen · Esc: Werkzeug abbrechen</p>
+</aside>
+<div id="help"><b>Steuerung</b><br>Atom ziehen: Linksklick + ziehen<br>Atom drehen: Alt + Linksklick + ziehen<br>Kamera: Rechtsklick + ziehen · Zoom: Mausrad<br>Bindung: Werkzeug wählen, zwei Ringe anklicken</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $=id=>document.getElementById(id),container=$('scene'),statusEl=$('status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x151923);
+const camera=new THREE.PerspectiveCamera(52,1,.1,1000);camera.position.set(9,7,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;container.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.target.set(0,.3,0);controls.mouseButtons.LEFT=THREE.MOUSE.PAN;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;controls.touches.ONE=THREE.TOUCH.ROTATE;
+scene.add(new THREE.HemisphereLight(0xffffff,0x354052,1.8));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(8,12,10);sun.castShadow=true;scene.add(sun);
+const grid=new THREE.GridHelper(40,40,0x56647b,0x30394b);scene.add(grid);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;scene.add(floor);
+const atoms=[],bonds=[];let selected=null,mode=null,firstPort=null,spawnCount=0,drag=null,rotateEnabled=true;
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2(),dragPlane=new THREE.Plane(),hitPoint=new THREE.Vector3(),dragOffset=new THREE.Vector3();
+const axes=[new THREE.Vector3(1,0,0),new THREE.Vector3(-1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,-1)];
+const ELEMENTS={H:{name:'Wasserstoff',valence:1,ports:1,color:0xef7777},O:{name:'Sauerstoff',valence:6,ports:2,color:0x3b82f6},N:{name:'Stickstoff',valence:5,ports:3,color:0x22c55e},C:{name:'Kohlenstoff',valence:4,ports:4,color:0xeab308},Cl:{name:'Chlor',valence:7,ports:1,color:0xa855f7}};
+let history=[],future=[],historyLock=false;
+const say=s=>statusEl.textContent=s;
+function positionForNew(){const n=spawnCount++;return new THREE.Vector3((n%4)*2.65-4,1.05,Math.floor(n/4)*2.65-2)}
+function makeLabel(text){const c=document.createElement('canvas');c.width=256;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,128);ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=9;ctx.fillText(text,128,64);const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(1.05,.53,1);return sprite}
+function addValenceElectrons(atom,count){const radius=.845;for(let i=0;i<count;i++){// Fibonacci sphere: gleichmäßige, gut erkennbare Verteilung
+ const y=1-2*(i+.5)/count,rad=Math.sqrt(1-y*y),theta=i*Math.PI*(3-Math.sqrt(5));const p=new THREE.Vector3(Math.cos(theta)*rad,y,Math.sin(theta)*rad).multiplyScalar(radius);
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),new THREE.MeshStandardMaterial({color:0x70e1ff,emissive:0x087da8,emissiveIntensity:.75,roughness:.25}));dot.position.copy(p);dot.userData.root=atom;dot.userData.valenceDot=true;atom.add(dot);}}
+function createAtom({element=null,ports=1,color=0xef4444,valence=0,position=null,quaternion=null,id=null}){const atom=new THREE.Group();atom.userData.kind='atom';atom.userData.id=id||crypto.randomUUID();atom.userData.element=element;atom.userData.portCount=ports;atom.userData.ports=[];atom.position.copy(position||positionForNew());if(quaternion)atom.quaternion.copy(quaternion);
+ const sphere=new THREE.Mesh(new THREE.SphereGeometry(.82,40,32),new THREE.MeshStandardMaterial({color,roughness:.34,metalness:.08,emissive:0x000000}));sphere.userData.root=atom;sphere.castShadow=true;sphere.receiveShadow=true;atom.add(sphere);atom.userData.sphere=sphere;
+ for(let i=0;i<ports;i++){// gleichmäßig über die Kugel verteilte Bindungsstellen; funktioniert auch bei 7 und 8
+ const y=1-2*(i+.5)/ports,rad=Math.sqrt(1-y*y),theta=i*Math.PI*(3-Math.sqrt(5));
+ const d=new THREE.Vector3(Math.cos(theta)*rad,y,Math.sin(theta)*rad),pg=new THREE.Group();pg.position.copy(d.clone().multiplyScalar(.82));pg.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),d);pg.userData.root=atom;pg.userData.portIndex=i;
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.205,.045,12,32),new THREE.MeshStandardMaterial({color:new THREE.Color(color),emissive:new THREE.Color(color).multiplyScalar(.22),metalness:.35,roughness:.3}));rim.userData.root=atom;pg.add(rim);
+ const hole=new THREE.Mesh(new THREE.CircleGeometry(.155,32),new THREE.MeshBasicMaterial({color:0x080b11,side:THREE.DoubleSide}));hole.position.z=.006;hole.userData.root=atom;hole.userData.portIndex=i;pg.add(hole);
+ const glint=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.z=.014;glint.userData.root=atom;pg.add(glint);atom.add(pg);atom.userData.ports.push({direction:d,used:false,visual:pg});}
+ if(element){const label=makeLabel(element);label.position.set(0,1.22,0);label.userData.root=atom;atom.add(label)}
+ if(valence>0)addValenceElectrons(atom,valence);
+ scene.add(atom);atoms.push(atom);return atom;}
+function addElement(symbol){const d=ELEMENTS[symbol];recordState();const a=createAtom({element:symbol,ports:d.ports,color:d.color,valence:d.valence});select(a);say(`${d.name} hinzugefügt: ${d.valence} Valenzelektron${d.valence===1?'':'en'}, ${d.ports} Bindungsstelle${d.ports===1?'':'n'}.`)}
+function addGeneric(n,color,valence=0){recordState();const a=createAtom({ports:n,color,valence});select(a);say(valence?`Freies Modell-Atom mit ${valence} Valenzelektronen und ${n} Bindungsstellen hinzugefügt.`:`Modell-Atom mit ${n} Bindungsstellen hinzugefügt.`)}
+function addFreeValence(n){const colors=[0xef7777,0xf59e0b,0x84cc16,0xeab308,0x22c55e,0x06b6d4,0x3b82f6,0xa78bfa];addGeneric(4,colors[n-1],n)}
+function select(obj){selected=obj;for(const a of atoms)a.userData.sphere.material.emissive.setHex(a===obj?0x292929:0x000000);}
+function portWorld(atom,index){atom.updateMatrixWorld(true);return atom.localToWorld(atom.userData.ports[index].direction.clone().multiplyScalar(.84))}
+function alignPort(atom,index,targetDirection){const local=atom.userData.ports[index].direction.clone();const current=local.applyQuaternion(atom.quaternion);const q=new THREE.Quaternion().setFromUnitVectors(current.normalize(),targetDirection.clone().normalize());atom.quaternion.premultiply(q);}
+function makeCylinderBetween(mesh,a,b){const v=new THREE.Vector3().subVectors(b,a),len=v.length();mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.set(1,len,1);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize())}
+function createBond(a,ia,b,ib,align=true){if(a===b||a.userData.ports[ia].used||b.userData.ports[ib].used)return false;
+ const dirA=new THREE.Vector3().subVectors(b.position,a.position).normalize();if(align){alignPort(a,ia,dirA);const dirB=new THREE.Vector3().subVectors(a.position,b.position).normalize();alignPort(b,ib,dirB)}
+ const g=new THREE.Group();g.userData.kind='bond';g.userData.atomA=a;g.userData.portA=ia;g.userData.atomB=b;g.userData.portB=ib;
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,1,24),new THREE.MeshStandardMaterial({color:0xaeb6c1,metalness:.62,roughness:.28}));shaft.castShadow=true;g.add(shaft);g.userData.shaft=shaft;
+ // Kleine metallische Endkappen geben der Verbindung einen sauberen Abschluss.
+ for(let k=0;k<2;k++){const cap=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),new THREE.MeshStandardMaterial({color:0xc5cbd3,metalness:.55,roughness:.25}));g.add(cap);g.userData.caps??=[];g.userData.caps.push(cap)}
+ for(const c of g.children)c.userData.root=g;a.userData.ports[ia].used=true;b.userData.ports[ib].used=true;scene.add(g);bonds.push(g);updateBond(g);return true;}
+function updateBond(g){const a=g.userData.atomA,b=g.userData.atomB;if(!a||!b)return;const p=portWorld(a,g.userData.portA),q=portWorld(b,g.userData.portB);makeCylinderBetween(g.userData.shaft,p,q);g.userData.caps?.[0].position.copy(p);g.userData.caps?.[1].position.copy(q)}
+function activateMode(m){mode=mode===m?null:m;firstPort=null;$('bondMode').classList.toggle('active',mode==='bond');say(mode==='bond'?'Bindungsmodus: Klicke einen freien Bindungsring an.':'Auswahl- und Bewegungsmodus aktiv.')}
+function recordState(){if(historyLock)return;const snap=serializeScene();if(history.length&&JSON.stringify(history[history.length-1])===JSON.stringify(snap))return;history.push(snap);if(history.length>60)history.shift();future=[];updateHistoryButtons()}
+function serializeScene(){return {version:2,atoms:atoms.map(a=>({id:a.userData.id,element:a.userData.element,ports:a.userData.portCount,color:a.userData.sphere.material.color.getHex(),valence:a.children.filter(c=>c.userData.valenceDot).length,position:a.position.toArray(),quaternion:a.quaternion.toArray()})),bonds:bonds.map(b=>({a:b.userData.atomA.userData.id,ia:b.userData.portA,b:b.userData.atomB.userData.id,ib:b.userData.portB})),spawnCount}}
+function restoreScene(data){historyLock=true;for(const o of [...atoms,...bonds])scene.remove(o);atoms.length=0;bonds.length=0;selected=null;const byId=new Map();for(const d of data.atoms||[]){const a=createAtom({id:d.id,element:d.element,ports:d.ports,color:d.color,valence:d.valence,position:new THREE.Vector3(...d.position),quaternion:new THREE.Quaternion(...d.quaternion)});byId.set(d.id,a)}for(const b of data.bonds||[]){const a=byId.get(b.a),c=byId.get(b.b);if(a&&c&&a.userData.ports[b.ia]&&!a.userData.ports[b.ia].used&&c.userData.ports[b.ib]&&!c.userData.ports[b.ib].used)createBond(a,b.ia,c,b.ib,false)}spawnCount=data.spawnCount||atoms.length;historyLock=false;select(null);for(const b of bonds)updateBond(b);updateHistoryButtons()}
+function undo(){if(!history.length)return;future.push(serializeScene());const prev=history.pop();restoreScene(prev);say('Letzte Änderung rückgängig gemacht.');updateHistoryButtons()}
+function redo(){if(!future.length)return;history.push(serializeScene());const next=future.pop();restoreScene(next);say('Änderung wiederhergestellt.');updateHistoryButtons()}
+function updateHistoryButtons(){$('undoBtn').disabled=history.length===0;$('redoBtn').disabled=future.length===0}
+function getIntersections(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(mouse,camera);return raycaster.intersectObjects(scene.children,true)}
+function findPort(hit){let o=hit.object;while(o&&!Number.isInteger(o.userData.portIndex))o=o.parent;if(!o)return null;return {atom:o.userData.root||o.parent,index:o.userData.portIndex}}
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;const hits=getIntersections(e);if(mode==='bond'){for(const h of hits){const p=findPort(h);if(!p)continue;const port=p.atom.userData.ports[p.index];if(port.used){say('Diese Bindungsstelle ist bereits belegt.');return}if(!firstPort){firstPort=p;say('Erste Bindungsstelle gewählt. Wähle eine freie Stelle an einem anderen Atom.');return}if(firstPort.atom===p.atom){say('Bitte ein anderes Atom auswählen.');return}recordState();const ok=createBond(firstPort.atom,firstPort.index,p.atom,p.index);firstPort=null;activateMode(null);say(ok?'Bindung erstellt.':'Verbindung nicht möglich.');return}say('Bitte direkt auf einen farbigen Bindungsring klicken.');return}
+ for(const h of hits){let root=h.object.userData.root;if(!root&&h.object.userData.kind)root=h.object;if(!root)continue;select(root);if(root.userData.kind==='atom'&&rotateEnabled&&e.altKey){recordState();drag={object:root,rotate:true,x:e.clientX,y:e.clientY};controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);return}if(root.userData.kind==='atom'){recordState();const normal=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion);dragPlane.setFromNormalAndCoplanarPoint(normal,root.position);raycaster.ray.intersectPlane(dragPlane,hitPoint);dragOffset.copy(root.position).sub(hitPoint);drag={object:root,rotate:false,pointerId:e.pointerId};controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);return}return}select(null)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;if(drag.rotate){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;const qY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),dx*.008);const qX=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),dy*.008);drag.object.quaternion.premultiply(qY).premultiply(qX)}else{getIntersections(e);if(raycaster.ray.intersectPlane(dragPlane,hitPoint))drag.object.position.copy(hitPoint).add(dragOffset)}for(const b of bonds)updateBond(b)});
+function stopDrag(){if(drag){drag=null;controls.enabled=true}}renderer.domElement.addEventListener('pointerup',stopDrag);renderer.domElement.addEventListener('pointercancel',stopDrag);renderer.domElement.addEventListener('lostpointercapture',stopDrag);
+function removeBond(b){const a=b.userData.atomA,c=b.userData.atomB;if(a?.userData.ports[b.userData.portA])a.userData.ports[b.userData.portA].used=false;if(c?.userData.ports[b.userData.portB])c.userData.ports[b.userData.portB].used=false;scene.remove(b);const i=bonds.indexOf(b);if(i>=0)bonds.splice(i,1)}
+function deleteSelected(){if(!selected){say('Kein Objekt ausgewählt.');return}recordState();const o=selected;if(o.userData.kind==='atom'){for(const b of [...bonds])if(b.userData.atomA===o||b.userData.atomB===o)removeBond(b);atoms.splice(atoms.indexOf(o),1)}else if(o.userData.kind==='bond')removeBond(o);scene.remove(o);select(null);say('Ausgewähltes Objekt gelöscht.')}
+function duplicateSelected(){if(!selected||selected.userData.kind!=='atom'){say('Zum Duplizieren bitte ein Atom auswählen.');return}recordState();const a=selected,d=createAtom({element:a.userData.element,ports:a.userData.portCount,color:a.userData.sphere.material.color.getHex(),valence:a.children.filter(c=>c.userData.valenceDot).length,position:a.position.clone().add(new THREE.Vector3(1.3,.25,1.1)),quaternion:a.quaternion.clone()});select(d);say('Atom dupliziert. Verbindungen werden nicht mitkopiert.')}
+function resetAll(){if(!atoms.length)return;recordState();for(const o of [...atoms,...bonds])scene.remove(o);atoms.length=0;bonds.length=0;selected=null;spawnCount=0;activateMode(null);say('Szene geleert.')}
+function autoLayout(){if(!atoms.length)return;recordState();const connected=new Map(atoms.map(a=>[a,[]]));for(const b of bonds){connected.get(b.userData.atomA)?.push(b.userData.atomB);connected.get(b.userData.atomB)?.push(b.userData.atomA)}const seen=new Set();let component=0;for(const start of atoms){if(seen.has(start))continue;const queue=[start],group=[];seen.add(start);while(queue.length){const a=queue.shift();group.push(a);for(const n of connected.get(a)||[])if(!seen.has(n)){seen.add(n);queue.push(n)}}const centerX=(component%2)*7-3.5,centerZ=Math.floor(component/2)*6-2.5;group.forEach((a,i)=>{const angle=i*2*Math.PI/Math.max(1,group.length);const radius=group.length===1?0:Math.max(1.5,group.length*.48);a.position.set(centerX+Math.cos(angle)*radius,1.05,centerZ+Math.sin(angle)*radius)});component++}for(const b of bonds)updateBond(b);say('Moleküle automatisch angeordnet. Du kannst jedes Atom weiter frei bewegen.')}
+function saveProject(){const data=JSON.stringify(serializeScene(),null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='atom-baukasten-projekt.json';a.click();URL.revokeObjectURL(url);say('Projekt als JSON gespeichert.')}
+function loadProjectFile(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.atoms)||!Array.isArray(data.bonds))throw new Error('Ungültiges Projektformat');recordState();restoreScene(data);say('Projekt erfolgreich geladen.')}catch(err){say('Datei konnte nicht geladen werden: '+err.message)}};reader.readAsText(file)}
+$('bondMode').addEventListener('click',()=>activateMode('bond'));$('deleteBtn').addEventListener('click',deleteSelected);$('duplicateBtn').addEventListener('click',duplicateSelected);$('undoBtn').addEventListener('click',undo);$('redoBtn').addEventListener('click',redo);$('layoutBtn').addEventListener('click',autoLayout);$('resetBtn').addEventListener('click',resetAll);$('saveBtn').addEventListener('click',saveProject);$('loadBtn').addEventListener('click',()=>$('fileInput').click());$('fileInput').addEventListener('change',e=>{if(e.target.files[0])loadProjectFile(e.target.files[0]);e.target.value=''});
+$('gridBtn').addEventListener('click',()=>{grid.visible=!grid.visible;$('gridBtn').classList.toggle('active',grid.visible);$('gridBtn').textContent=grid.visible?'Raster ausblenden':'Raster einblenden'});$('rotateMode').addEventListener('click',()=>{rotateEnabled=!rotateEnabled;$('rotateMode').classList.toggle('active',rotateEnabled);$('rotateMode').textContent=rotateEnabled?'⟳ Rotieren: Alt + Ziehen':'⟳ Rotation deaktiviert'});
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.element)addElement(b.dataset.element);if(b.dataset.generic){const [n,c]=b.dataset.generic.split('|');addGeneric(Number(n),parseInt(c,16))}if(b.dataset.freeValence)addFreeValence(Number(b.dataset.freeValence))});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')activateMode(null);if((e.key==='Delete'||e.key==='Backspace')&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName))deleteSelected();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
+function resize(){const w=container.clientWidth,h=container.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}window.addEventListener('resize',resize);resize();updateHistoryButtons();
+function animate(){requestAnimationFrame(animate);controls.update();for(const b of bonds)updateBond(b);renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
