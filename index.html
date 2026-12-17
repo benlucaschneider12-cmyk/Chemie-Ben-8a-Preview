@@ -67,6 +67,24 @@
             background: #21839e;
         }
 
+        .vsepr {
+            background: #315d46;
+            border-color: #55b77a;
+        }
+
+        .vsepr:hover {
+            background: #417b5b;
+        }
+
+        .wechselwirkung {
+            background: #60427e;
+            border-color: #b18add;
+        }
+
+        .wechselwirkung:hover {
+            background: #79539e;
+        }
+
         input {
             display: none;
         }
@@ -83,12 +101,22 @@
             Willkommen! Wähle aus, was du öffnen möchtest.
         </p>
 
-        <!-- Atom-Baukasten öffnen -->
-        <button class="primary" onclick="openAtomBaukasten()">
+        <!-- Atom-Baukasten -->
+        <button class="primary" onclick="openFile('Atom_Baukasten_2_1.html')">
             🧪 3D Atom-Baukasten öffnen
         </button>
 
-        <!-- Beliebige andere Datei öffnen -->
+        <!-- VSEPR -->
+        <button class="vsepr" onclick="openFile('VSEPR.html')">
+            🧬 VSEPR öffnen
+        </button>
+
+        <!-- Zwischenmolekulare Wechselwirkungen -->
+        <button class="wechselwirkung" onclick="openFile('Zwischenmolekulare_Wechselwirkungen.html')">
+            ⚛️ Zwischenmolekulare Wechselwirkungen öffnen
+        </button>
+
+        <!-- Andere Datei -->
         <button onclick="openFilePicker()">
             📁 Andere Datei öffnen
         </button>
@@ -103,14 +131,17 @@
 
     <script>
 
-        function openAtomBaukasten() {
-    window.open("./Atom_Baukasten_2_1.html", "_blank");
-	}
+        // Öffnet eine festgelegte Datei in einem neuen Tab
+        function openFile(filename) {
+            window.open("./" + filename, "_blank");
+        }
 
+        // Dateiauswahl öffnen
         function openFilePicker() {
             document.getElementById("filePicker").click();
         }
 
+        // Ausgewählte Datei in einem neuen Tab öffnen
         function openSelectedFile(event) {
             const file = event.target.files[0];
 
